@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shopping List</title>
+<meta name="theme-color" content="#1f7a55">
+<meta name="description" content="Shared shopping list with prices and a weekly budget.">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+
+<!-- Setup screen (first launch) -->
+<section id="setup" class="screen hidden">
+  <div class="setup-card">
+    <img src="./icons/icon-192.png" alt="" class="setup-logo">
+    <h1>Shopping List</h1>
+    <p class="muted">Connect the app to your shared Google Sheet. You only do this once on each phone.</p>
+    <form id="setupForm" autocomplete="off">
+      <label>Web app URL
+        <input id="setupApi" type="url" placeholder="https://script.google.com/macros/s/…/exec" required>
+      </label>
+      <label>Key
+        <input id="setupKey" type="text" placeholder="Key from the Apps Script" required>
+      </label>
+      <label>Your name <span class="muted">(shown in the log)</span>
+        <input id="setupName" type="text" maxlength="40" placeholder="e.g. Vero">
+      </label>
+      <p class="error hidden" id="setupError"></p>
+      <button class="btn primary wide" type="submit" id="setupBtn">Connect</button>
+    </form>
+  </div>
+</section>
+
+<!-- Main app -->
+<main id="app" class="hidden">
+  <header class="topbar">
+    <h1 id="title">Shopping List</h1>
+    <div class="topbar-actions">
+      <span class="sync" id="sync" title="Sync status"></span>
+      <button class="icon-btn" id="refreshBtn" aria-label="Refresh">↻</button>
+      <button class="icon-btn" id="settingsBtn" aria-label="Settings">⚙</button>
+    </div>
+  </header>
+
+  <!-- LIST TAB -->
+  <section id="tab-list" class="tab">
+    <div class="budget card">
+      <div class="budget-head">
+        <span class="muted small">Left this week</span>
+        <span class="muted small" id="weekLabel"></span>
+      </div>
+      <div class="budget-big" id="remainingBefore">–</div>
+      <div class="bar"><div class="bar-spent" id="barSpent"></div><div class="bar-list" id="barList"></div></div>
+      <div class="budget-grid">
+        <div><span class="muted small">Budget</span><b id="budgetVal">–</b></div>
+        <div><span class="muted small">Spent so far</span><b id="spentVal">–</b></div>
+        <div><span class="muted small">After this list</span><b id="remainingAfter">–</b></div>
+      </div>
+      <button class="link small" id="tripsToggle" type="button"></button>
+      <ul class="trips hidden" id="trips"></ul>
+    </div>
+
+    <div class="card">
+      <div class="search-wrap">
+        <input id="search" type="search" placeholder="Search an item… e.g. chicken" autocomplete="off" enterkeyhint="search">
+        <ul class="suggest hidden" id="suggest" role="listbox"></ul>
+      </div>
+      <div class="pick hidden" id="pick">
+        <div class="pick-info">
+          <b id="pickName"></b>
+          <span class="muted small" id="pickMeta"></span>
+        </div>
+        <div class="stepper">
+          <button type="button" class="step" data-d="-1" aria-label="Less">−</button>
+          <input id="pickQty" type="number" inputmode="numeric" min="1" value="1" aria-label="Quantity">
+          <button type="button" class="step" data-d="1" aria-label="More">+</button>
+        </div>
+        <button class="btn primary" id="addToList" type="button">Add</button>
+      </div>
+    </div>
+
+    <div class="card list-card">
+      <div class="list-head">
+        <h2>This list</h2>
+        <button class="link small" id="clearList" type="button">Clear</button>
+      </div>
+      <ul class="list" id="list"></ul>
+      <p class="empty" id="listEmpty">Search above to add items.</p>
+      <div class="total-row">
+        <span>Estimated total</span>
+        <b id="estTotal">0,00 €</b>
+      </div>
+    </div>
+
+    <div class="card">
+      <label class="spent-label">What I actually spent (€)
+        <input id="actualSpent" type="text" inputmode="decimal" placeholder="e.g. 42,80">
+      </label>
+      <button class="btn primary wide" id="logTrip" type="button">Save to log</button>
+      <p class="muted small center">Saves the estimated total and what you spent to the Log tab, then clears the list.</p>
+    </div>
+  </section>
+
+  <!-- ITEMS TAB -->
+  <section id="tab-items" class="tab hidden">
+    <div class="card">
+      <div class="items-tools">
+        <input id="itemSearch" type="search" placeholder="Search items…" autocomplete="off">
+        <button class="btn primary" id="newItem" type="button">+ New</button>
+      </div>
+      <p class="muted small" id="itemCount"></p>
+      <ul class="items" id="items"></ul>
+      <p class="empty hidden" id="itemsEmpty">No items yet. Tap “+ New” to add your first one.</p>
+    </div>
+  </section>
+
+  <nav class="tabbar">
+    <button class="tabbtn active" data-tab="list" type="button"><span class="ti">🛒</span>List</button>
+    <button class="tabbtn" data-tab="items" type="button"><span class="ti">📦</span>Items</button>
+  </nav>
+</main>
+
+<!-- Item editor sheet -->
+<div class="overlay hidden" id="itemSheet">
+  <form class="sheet" id="itemForm" autocomplete="off">
+    <h2 id="itemSheetTitle">New item</h2>
+    <label>Name
+      <input id="fName" type="text" maxlength="80" required>
+    </label>
+    <div class="two">
+      <label>Price (€)
+        <input id="fPrice" type="text" inputmode="decimal" placeholder="4,50" required>
+      </label>
+      <label>Weight (g)
+        <input id="fWeight" type="text" inputmode="decimal" placeholder="500">
+      </label>
+    </div>
+    <p class="error hidden" id="itemError"></p>
+    <div class="sheet-actions">
+      <button class="btn danger hidden" id="deleteItem" type="button">Delete</button>
+      <span class="spacer"></span>
+      <button class="btn" id="cancelItem" type="button">Cancel</button>
+      <button class="btn primary" id="saveItem" type="submit">Save</button>
+    </div>
+  </form>
+</div>
+
+<!-- Settings sheet -->
+<div class="overlay hidden" id="settingsSheet">
+  <form class="sheet" id="settingsForm" autocomplete="off">
+    <h2>Settings</h2>
+    <label>Weekly budget (€) <span class="muted">(shared)</span>
+      <input id="sBudget" type="text" inputmode="decimal">
+    </label>
+    <label>Your name <span class="muted">(this phone)</span>
+      <input id="sName" type="text" maxlength="40">
+    </label>
+    <label>Web app URL
+      <input id="sApi" type="url">
+    </label>
+    <label>Key
+      <input id="sKey" type="text">
+    </label>
+    <button class="link small" id="copyInvite" type="button">Copy setup link for another phone</button>
+    <p class="muted small hidden" id="inviteNote"></p>
+    <div class="sheet-actions">
+      <span class="spacer"></span>
+      <button class="btn" id="cancelSettings" type="button">Cancel</button>
+      <button class="btn primary" type="submit">Save</button>
+    </div>
+  </form>
+</div>
+
+<div class="toast hidden" id="toast" role="status"></div>
+
+<script src="./app.js"></script>
+</body>
+</html>
