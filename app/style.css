@@ -80,18 +80,31 @@ b.neg{color:var(--danger)}
 .stepper input{width:52px; border:none; border-radius:0; text-align:center; padding:10px 4px; background:var(--card)}
 
 /* List */
-.list-head{display:flex; justify-content:space-between; align-items:center}
+.list-head{display:flex; justify-content:space-between; align-items:center; gap:8px}
+.list-head h2{flex:1}
 .list{list-style:none; margin:0; padding:0; display:flex; flex-direction:column}
-.list li{display:grid; grid-template-columns:1fr auto auto; align-items:center; gap:10px; padding:10px 0; border-top:1px solid var(--border)}
+.list li{display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:10px; padding:10px 0; border-top:1px solid var(--border)}
+.list li.cat-head{display:block}
+.l-left{min-width:0; cursor:pointer}
+.tick{width:28px; height:28px; border-radius:50%; border:2px solid var(--muted); background:transparent; color:transparent;
+  display:flex; align-items:center; justify-content:center; padding:0; cursor:pointer; flex:0 0 auto}
+.tick svg{width:15px; height:15px}
+.tick.on{background:var(--accent); border-color:var(--accent); color:#fff}
+.list li.bought .l-name{text-decoration:line-through; color:var(--muted); font-weight:500}
+.list li.bought .l-total{color:var(--muted); font-weight:500}
+.list li.cart-head{display:flex; justify-content:space-between; align-items:center; font-size:13px; font-weight:700; color:var(--muted);
+  border-top:2px dashed var(--border); margin-top:6px; padding:12px 0 4px}
+.list li.cart-head .link{padding:0}
+.list li.all-done{display:block; text-align:center; color:var(--accent); font-weight:600; padding:14px 0}
 .list li:first-child{border-top:none}
 .l-name{font-weight:600; word-break:break-word}
 .l-unit{font-size:13px; color:var(--muted)}
 .l-right{display:flex; align-items:center; gap:8px}
-.l-total{font-weight:700; min-width:70px; text-align:right}
+.l-total{font-weight:700; min-width:58px; text-align:right; white-space:nowrap}
 .mini{display:flex; align-items:center; border:1px solid var(--border); border-radius:10px; overflow:hidden}
-.mini button{width:32px; height:34px; border:none; background:var(--bg); color:var(--text); font-size:17px; cursor:pointer}
-.mini span{min-width:30px; text-align:center; font-weight:600}
-.rm{background:none; border:none; color:var(--muted); font-size:18px; width:30px; height:34px; cursor:pointer}
+.mini button{width:28px; height:34px; border:none; background:var(--bg); color:var(--text); font-size:17px; cursor:pointer}
+.mini span{min-width:24px; text-align:center; font-weight:600}
+.rm{background:none; border:none; color:var(--muted); font-size:17px; width:24px; height:34px; cursor:pointer}
 .empty{color:var(--muted); font-size:14px; text-align:center; margin:8px 0}
 .total-row{display:flex; justify-content:space-between; align-items:center; border-top:2px solid var(--border); padding-top:10px; font-size:17px}
 .total-row b{font-size:20px}
@@ -162,3 +175,25 @@ b.neg{color:var(--danger)}
 .d-list li.cat-head{display:block}
 .d-qty{font-weight:700; color:var(--muted)}
 .d-tot{font-weight:600}
+
+/* Lists overview */
+select{font:inherit; font-weight:400; color:var(--text); background:var(--bg); border:1px solid var(--border); border-radius:12px; padding:12px; width:100%}
+select:focus{border-color:var(--accent); outline:none}
+.lists{list-style:none; margin:0; padding:0; display:flex; flex-direction:column}
+.lists li{display:flex; align-items:center; gap:12px; padding:13px 2px; border-top:1px solid var(--border); cursor:pointer}
+.lists li:first-child{border-top:none}
+.lists li:active{background:var(--accent-soft)}
+.store-pill{font-size:13px; font-weight:800; padding:6px 10px; border-radius:9px; white-space:nowrap; min-width:72px; text-align:center; letter-spacing:.2px}
+.lc-mid{flex:1; min-width:0; display:flex; flex-direction:column; gap:2px}
+.lc-main{font-weight:600}
+.lc-sub{font-size:13px; color:var(--muted)}
+.lc-tot{font-weight:700; white-space:nowrap}
+.list-top{gap:8px}
+.lv-head{display:flex; align-items:center; gap:10px; flex-wrap:wrap}
+.row-btns{display:flex; gap:8px; flex-wrap:wrap}
+.col-btns{display:flex; flex-direction:column; gap:8px; margin-top:12px}
+.link-like{border:none; background:none; color:var(--muted)}
+#ifAll{margin:0}
+#ifAll.warn{color:var(--danger)}
+.t-right-wrap{display:flex; align-items:center; gap:4px}
+#deleteList{margin-top:4px; border-color:transparent}

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Shopping List</title>
 <meta name="theme-color" content="#1f7a55">
-<meta name="description" content="Shared shopping list with prices and a weekly budget.">
+<meta name="description" content="Shared shopping lists per store, with prices and a weekly budget.">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/icon-192.png">
@@ -38,7 +38,7 @@
 <!-- Main app -->
 <main id="app" class="hidden">
   <header class="topbar">
-    <h1 id="title">Shopping List</h1>
+    <h1 id="title">Shopping Lists</h1>
     <div class="topbar-actions">
       <span class="sync" id="sync" title="Sync status"></span>
       <button class="icon-btn" id="refreshBtn" aria-label="Refresh">↻</button>
@@ -46,62 +46,95 @@
     </div>
   </header>
 
-  <!-- LIST TAB -->
+  <!-- LISTS TAB -->
   <section id="tab-list" class="tab">
     <div class="budget card">
       <div class="budget-head">
         <span class="muted small">Left this week</span>
         <span class="muted small" id="weekLabel"></span>
       </div>
-      <div class="budget-big" id="remainingBefore">–</div>
-      <div class="bar"><div class="bar-spent" id="barSpent"></div><div class="bar-list" id="barList"></div></div>
+      <div class="budget-big" id="remaining">–</div>
+      <div class="bar"><div class="bar-spent" id="barSpent"></div><div class="bar-list" id="barOpen"></div></div>
       <div class="budget-grid">
         <div><span class="muted small">Budget</span><b id="budgetVal">–</b></div>
-        <div><span class="muted small">Spent so far</span><b id="spentVal">–</b></div>
-        <div><span class="muted small">After this list</span><b id="remainingAfter">–</b></div>
+        <div><span class="muted small">Spent</span><b id="spentVal">–</b></div>
+        <div><span class="muted small" id="openLabel">Open lists (est.)</span><b id="openVal">–</b></div>
       </div>
+      <p class="muted small hidden" id="ifAll"></p>
       <button class="link small" id="tripsToggle" type="button"></button>
       <ul class="trips hidden" id="trips"></ul>
     </div>
 
-    <div class="card">
-      <div class="search-wrap">
-        <input id="search" type="search" placeholder="Search an item… e.g. chicken" autocomplete="off" enterkeyhint="search">
-        <ul class="suggest hidden" id="suggest" role="listbox"></ul>
+    <!-- All open lists -->
+    <div id="listsView" class="tab">
+      <div class="card hidden" id="oldDraft">
+        <b>You have a list from before the update</b>
+        <span class="muted small" id="oldDraftText"></span>
+        <div class="row-btns">
+          <button class="btn primary" id="moveOldDraft" type="button">Move it to a new list</button>
+          <button class="btn" id="discardOldDraft" type="button">Discard</button>
+        </div>
       </div>
-      <div class="pick hidden" id="pick">
-        <div class="pick-info">
-          <b id="pickName"></b>
-          <span class="muted small" id="pickMeta"></span>
+      <div class="card">
+        <div class="list-head">
+          <h2>Open lists</h2>
+          <button class="btn primary" id="newList" type="button">+ New list</button>
         </div>
-        <div class="stepper">
-          <button type="button" class="step" data-d="-1" aria-label="Less">−</button>
-          <input id="pickQty" type="number" inputmode="numeric" min="1" value="1" aria-label="Quantity">
-          <button type="button" class="step" data-d="1" aria-label="More">+</button>
-        </div>
-        <button class="btn primary" id="addToList" type="button">Add</button>
+        <ul class="lists" id="openLists"></ul>
+        <p class="empty" id="listsEmpty">No open lists. Tap “+ New list” and pick the store.</p>
       </div>
     </div>
 
-    <div class="card list-card">
-      <div class="list-head">
-        <h2>This list</h2>
-        <button class="link small" id="clearList" type="button">Clear</button>
+    <!-- One list -->
+    <div id="listView" class="tab hidden">
+      <div class="card list-top">
+        <button class="link" id="backToLists" type="button">‹ All lists</button>
+        <div class="lv-head">
+          <span class="store-pill" id="lvStore"></span>
+          <span class="muted small" id="lvMeta"></span>
+        </div>
       </div>
-      <ul class="list" id="list"></ul>
-      <p class="empty" id="listEmpty">Search above to add items.</p>
-      <div class="total-row">
-        <span>Estimated total</span>
-        <b id="estTotal">0,00 €</b>
-      </div>
-    </div>
 
-    <div class="card">
-      <label class="spent-label">What I actually spent (€)
-        <input id="actualSpent" type="text" inputmode="decimal" placeholder="e.g. 42,80">
-      </label>
-      <button class="btn primary wide" id="logTrip" type="button">Save to log</button>
-      <p class="muted small center">Saves the estimated total and what you spent to the Log tab, then clears the list.</p>
+      <div class="card">
+        <div class="search-wrap">
+          <input id="search" type="search" placeholder="Search an item… e.g. chicken" autocomplete="off" enterkeyhint="search">
+          <ul class="suggest hidden" id="suggest" role="listbox"></ul>
+        </div>
+        <div class="pick hidden" id="pick">
+          <div class="pick-info">
+            <b id="pickName"></b>
+            <span class="muted small" id="pickMeta"></span>
+          </div>
+          <div class="stepper">
+            <button type="button" class="step" data-d="-1" aria-label="Less">−</button>
+            <input id="pickQty" type="number" inputmode="numeric" min="1" value="1" aria-label="Quantity">
+            <button type="button" class="step" data-d="1" aria-label="More">+</button>
+          </div>
+          <button class="btn primary" id="addToList" type="button">Add</button>
+        </div>
+      </div>
+
+      <div class="card list-card">
+        <div class="list-head">
+          <h2>Items</h2>
+          <span class="muted small hidden" id="listProgress"></span>
+        </div>
+        <ul class="list" id="list"></ul>
+        <p class="empty" id="listEmpty">Search above to add items.</p>
+        <div class="total-row">
+          <span>Estimated total</span>
+          <b id="estTotal">0,00 €</b>
+        </div>
+      </div>
+
+      <div class="card">
+        <label class="spent-label">What I actually spent (€)
+          <input id="actualSpent" type="text" inputmode="decimal" placeholder="e.g. 42,80">
+        </label>
+        <button class="btn primary wide" id="confirmList" type="button">Confirm &amp; close list</button>
+        <p class="muted small center" id="confirmHint">The amount comes off this week's budget once you confirm.</p>
+        <button class="btn danger wide" id="deleteList" type="button">Delete list</button>
+      </div>
     </div>
   </section>
 
@@ -126,15 +159,57 @@
       <div><span class="muted small">Trips</span><b id="hTrips">–</b></div>
     </div>
     <div id="weeks"></div>
-    <p class="empty hidden" id="historyEmpty">No shopping trips saved yet. They appear here after you tap “Save to log”.</p>
+    <p class="empty hidden" id="historyEmpty">No confirmed shopping trips yet. They appear here when you confirm a list.</p>
   </section>
 
   <nav class="tabbar">
-    <button class="tabbtn active" data-tab="list" type="button"><span class="ti">🛒</span>List</button>
+    <button class="tabbtn active" data-tab="list" type="button"><span class="ti">🛒</span>Lists</button>
     <button class="tabbtn" data-tab="items" type="button"><span class="ti">📦</span>Items</button>
     <button class="tabbtn" data-tab="history" type="button"><span class="ti">🧾</span>History</button>
   </nav>
 </main>
+
+<!-- New list sheet -->
+<div class="overlay hidden" id="newListSheet">
+  <form class="sheet" id="newListForm" autocomplete="off">
+    <h2>New shopping list</h2>
+    <p class="muted small hidden" id="newListNote"></p>
+    <label>Store
+      <select id="nlStore">
+        <option value="" disabled selected>Choose the store…</option>
+        <option>Lidl</option>
+        <option>Kaufland</option>
+        <option>Amazon</option>
+        <option>Aldi</option>
+        <option>Rewe</option>
+        <option>Edeka</option>
+        <option value="__other">Other…</option>
+      </select>
+    </label>
+    <label class="hidden" id="nlOtherWrap">Store name
+      <input id="nlOther" type="text" maxlength="40" placeholder="e.g. Market, Pharmacy">
+    </label>
+    <p class="error hidden" id="newListError"></p>
+    <div class="sheet-actions">
+      <span class="spacer"></span>
+      <button class="btn" id="cancelNewList" type="button">Cancel</button>
+      <button class="btn primary" type="submit">Create list</button>
+    </div>
+  </form>
+</div>
+
+<!-- Leftovers sheet (some items not ticked when confirming) -->
+<div class="overlay hidden" id="leftSheet">
+  <div class="sheet">
+    <h2 id="leftTitle">Some items aren't ticked</h2>
+    <p class="muted" id="leftText"></p>
+    <div class="col-btns">
+      <button class="btn primary wide" id="leftMove" type="button"></button>
+      <button class="btn wide" id="leftDrop" type="button">Drop them</button>
+      <button class="btn wide link-like" id="leftCancel" type="button">Cancel</button>
+    </div>
+  </div>
+</div>
 
 <!-- Item editor sheet -->
 <div class="overlay hidden" id="itemSheet">
@@ -155,6 +230,10 @@
         <input id="fWeight" type="text" inputmode="decimal" placeholder="500">
       </label>
     </div>
+    <label class="hidden" id="fQtyWrap">How many to buy
+      <input id="fQty" type="number" inputmode="numeric" min="1" value="1">
+    </label>
+    <p class="muted small hidden" id="fListNote">It's saved to your Items too, so next time it shows up when you search.</p>
     <p class="error hidden" id="itemError"></p>
     <div class="sheet-actions">
       <button class="btn danger hidden" id="deleteItem" type="button">Delete</button>
