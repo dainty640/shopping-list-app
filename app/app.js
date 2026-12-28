@@ -31,6 +31,20 @@ function shortDate(s) {
   if (!y) return s;
   return new Date(y, m - 1, d).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 }
+const DEFAULT_CATS = ["Bakery", "Dairy & eggs", "Drinks", "Frozen", "Fruit & veg", "Household", "Meat & fish", "Pantry", "Personal care", "Snacks"];
+const catOf = (x) => (x && x.category ? String(x.category).trim() : "") || "Other";
+function groupByCat(arr) {
+  const m = new Map();
+  for (const x of arr) { const c = catOf(x); if (!m.has(c)) m.set(c, []); m.get(c).push(x); }
+  return [...m.entries()].sort((a, b) => (a[0] === "Other") - (b[0] === "Other") || a[0].localeCompare(b[0]));
+}
+function catHeader(name, count) {
+  const li = document.createElement("li");
+  li.className = "cat-head";
+  li.textContent = name + " ";
+  if (count !== undefined) { const c = document.createElement("span"); c.className = "cnt"; c.textContent = `(${count})`; li.appendChild(c); }
+  return li;
+}
 let toastTimer;
 function toast(msg) {
   const t = $("#toast");
@@ -212,6 +226,8 @@ function renderSuggest() {
     const li = document.createElement("li");
     li.setAttribute("role", "option");
     const n = document.createElement("span"); n.className = "s-name"; n.textContent = it.name;
+    const cat = document.createElement("span"); cat.className = "s-cat"; cat.textContent = catOf(it);
+    n.appendChild(cat);
     const m = document.createElement("span"); m.className = "s-meta"; m.textContent = itemMeta(it);
     li.append(n, m);
     li.addEventListener("mousedown", (e) => e.preventDefault());
@@ -265,7 +281,7 @@ $("#addToList").addEventListener("click", () => {
   const qty = Math.max(1, parseInt($("#pickQty").value, 10) || 1);
   const existing = draft.find((d) => d.id === picked.id);
   if (existing) existing.qty += qty;
-  else draft.push({ id: picked.id, name: picked.name, price: picked.price, weight: picked.weight, qty });
+  else draft.push({ id: picked.id, name: picked.name, price: picked.price, weight: picked.weight, category: picked.category || "", qty });
   saveDraft();
   picked = null;
   $("#search").value = "";
@@ -282,7 +298,7 @@ function syncDraftPrices() {
   const byId = new Map((data.items || []).map((i) => [i.id, i]));
   for (const d of draft) {
     const it = byId.get(d.id);
-    if (it) { d.name = it.name; d.price = it.price; d.weight = it.weight; d.missing = false; }
+    if (it) { d.name = it.name; d.price = it.price; d.weight = it.weight; d.category = it.category || ""; d.missing = false; }
     else d.missing = true;
   }
   saveDraft();
@@ -295,7 +311,11 @@ function renderList() {
   ul.innerHTML = "";
   $("#listEmpty").classList.toggle("hidden", draft.length > 0);
   $("#clearList").classList.toggle("hidden", draft.length === 0);
-  draft.forEach((d, idx) => {
+  const groups = groupByCat(draft);
+  const showHeads = groups.length > 1 || (groups[0] && groups[0][0] !== "Other");
+  for (const [cat, rows] of groups) {
+   if (showHeads) ul.appendChild(catHeader(cat));
+   for (const d of rows) {
     const li = document.createElement("li");
     const left = document.createElement("div");
     const n = document.createElement("div"); n.className = "l-name"; n.textContent = d.name;
@@ -314,12 +334,13 @@ function renderList() {
     const right = document.createElement("div"); right.className = "l-right";
     const tot = document.createElement("span"); tot.className = "l-total"; tot.textContent = money(d.price * d.qty);
     const rm = document.createElement("button"); rm.type = "button"; rm.className = "rm"; rm.textContent = "✕"; rm.setAttribute("aria-label", "Remove");
-    rm.addEventListener("click", () => { draft.splice(idx, 1); saveDraft(); renderList(); renderBudget(); });
+    rm.addEventListener("click", () => { draft = draft.filter((x) => x !== d); saveDraft(); renderList(); renderBudget(); });
     right.append(tot, rm);
 
     li.append(left, mini, right);
     ul.appendChild(li);
-  });
+   }
+  }
   $("#estTotal").textContent = money(listTotal());
 }
 $("#clearList").addEventListener("click", () => {
@@ -343,6 +364,7 @@ $("#logTrip").addEventListener("click", async () => {
     estimated: listTotal(),
     spent: isNaN(spent) ? null : round2(spent),
     items: draft.map((d) => `${d.qty}× ${d.name} (${money(d.price)})`).join("; "),
+    details: draft.map((d) => ({ name: d.name, qty: d.qty, price: Number(d.price) || 0, category: catOf(d) })),
     by: (cfg && cfg.name) || ""
   };
   const btn = $("#logTrip");
@@ -364,12 +386,14 @@ $("#logTrip").addEventListener("click", async () => {
 function renderItems() {
   const q = $("#itemSearch").value.trim().toLowerCase();
   const all = (data.items || []).slice().sort((a, b) => a.name.localeCompare(b.name));
-  const list = q ? all.filter((i) => i.name.toLowerCase().includes(q)) : all;
+  const list = q ? all.filter((i) => i.name.toLowerCase().includes(q) || catOf(i).toLowerCase().includes(q)) : all;
   const ul = $("#items");
   ul.innerHTML = "";
   $("#itemsEmpty").classList.toggle("hidden", all.length > 0);
   $("#itemCount").textContent = all.length ? (q ? `${list.length} of ${all.length} items` : `${all.length} items`) : "";
-  for (const it of list) {
+  for (const [cat, rows] of groupByCat(list)) {
+   ul.appendChild(catHeader(cat, rows.length));
+   for (const it of rows) {
     const li = document.createElement("li");
     const left = document.createElement("div");
     const n = document.createElement("div"); n.className = "i-name"; n.textContent = it.name;
@@ -383,6 +407,7 @@ function renderItems() {
     li.append(left, p);
     li.addEventListener("click", () => openItem(it));
     ul.appendChild(li);
+   }
   }
 }
 $("#itemSearch").addEventListener("input", renderItems);
@@ -394,6 +419,11 @@ function openItem(it, presetName = "") {
   $("#fName").value = it ? it.name : presetName;
   $("#fPrice").value = it ? String(it.price).replace(".", ",") : "";
   $("#fWeight").value = it && it.weight ? String(it.weight).replace(".", ",") : "";
+  $("#fCat").value = it && it.category ? it.category : "";
+  const cats = new Set(DEFAULT_CATS);
+  (data.items || []).forEach((i) => { if (i.category) cats.add(i.category); });
+  const dl = $("#catList"); dl.innerHTML = "";
+  [...cats].sort((a, b) => a.localeCompare(b)).forEach((c) => { const o = document.createElement("option"); o.value = c; dl.appendChild(o); });
   $("#deleteItem").classList.toggle("hidden", !it);
   $("#itemError").classList.add("hidden");
   $("#itemSheet").classList.remove("hidden");
@@ -409,6 +439,7 @@ $("#itemForm").addEventListener("submit", async (e) => {
   const price = parseNum($("#fPrice").value);
   const wRaw = $("#fWeight").value.trim();
   const weight = wRaw ? parseNum(wRaw) : null;
+  const category = $("#fCat").value.trim();
   const err = $("#itemError");
   const fail = (m) => { err.textContent = m; err.classList.remove("hidden"); };
   if (!name) return fail("Give the item a name.");
@@ -421,8 +452,8 @@ $("#itemForm").addEventListener("submit", async (e) => {
   btn.disabled = true; btn.textContent = "Saving…";
   const wasNew = !editing;
   try {
-    if (editing) await api("updateItem", { item: { id: editing.id, name, price: round2(price), weight } });
-    else await api("addItem", { item: { name, price: round2(price), weight } });
+    if (editing) await api("updateItem", { item: { id: editing.id, name, price: round2(price), weight, category } });
+    else await api("addItem", { item: { name, price: round2(price), weight, category } });
     closeItem();
     syncDraftPrices();
     renderAll();
@@ -451,6 +482,122 @@ $("#deleteItem").addEventListener("click", async () => {
     toast("Item deleted");
   } catch (e) { toast(e.message); }
 });
+
+
+/* ---------- history tab ---------- */
+const tripAmount = (t) => (t.spent === null || t.spent === undefined ? Number(t.estimated) || 0 : Number(t.spent) || 0);
+function tripDetails(t) {
+  if (Array.isArray(t.details) && t.details.length) return t.details;
+  // Trips saved before categories existed: read the text version, e.g. "2× Milk (1,29 €)"
+  const out = [];
+  String(t.items || "").split(";").forEach((part) => {
+    const m = part.trim().match(/^(\d+)×\s+(.+?)\s+\(([\d.,]+)\s*€\)$/);
+    if (m) out.push({ qty: Number(m[1]), name: m[2], price: parseNum(m[3]), category: "" });
+    else if (part.trim()) out.push({ qty: 1, name: part.trim(), price: null, category: "" });
+  });
+  return out;
+}
+function renderHistory() {
+  const log = (data.log || []).map((t, i) => ({ ...t, _i: i }));
+  const wrap = $("#weeks");
+  wrap.innerHTML = "";
+  $("#historyEmpty").classList.toggle("hidden", log.length > 0);
+  $(".summary").classList.toggle("hidden", log.length === 0);
+  if (!log.length) return;
+
+  const now = new Date();
+  const monthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+  const month = round2(log.filter((t) => String(t.date).startsWith(monthKey)).reduce((s, t) => s + tripAmount(t), 0));
+  const weeks = new Map();
+  for (const t of log) { const k = t.weekStart || t.date; if (!weeks.has(k)) weeks.set(k, []); weeks.get(k).push(t); }
+  const weekTotals = [...weeks.values()].map((ts) => ts.reduce((s, t) => s + tripAmount(t), 0));
+  $("#hMonth").textContent = money(month);
+  $("#hAvg").textContent = money(weekTotals.reduce((a, b) => a + b, 0) / weekTotals.length);
+  $("#hTrips").textContent = String(log.length);
+
+  const budget = Number(data.budget) || 125;
+  const keys = [...weeks.keys()].sort().reverse();
+  for (const k of keys) {
+    const trips = weeks.get(k).slice().sort((a, b) => String(b.date).localeCompare(String(a.date)) || b._i - a._i);
+    const total = round2(trips.reduce((s, t) => s + tripAmount(t), 0));
+    const card = document.createElement("div"); card.className = "card";
+    const head = document.createElement("div"); head.className = "week-head";
+    const title = document.createElement("b");
+    const end = trips[0].weekEnd;
+    title.textContent = end ? `${shortDate(k)} – ${shortDate(end)}` : shortDate(k);
+    const sum = document.createElement("span"); sum.className = "muted small";
+    sum.textContent = `${money(total)} of ${money(budget)}`;
+    head.append(title, sum);
+    const bar = document.createElement("div"); bar.className = "week-bar" + (total > budget ? " over" : "");
+    const fill = document.createElement("div"); fill.style.width = Math.min(100, (total / budget) * 100) + "%";
+    bar.appendChild(fill);
+    const ul = document.createElement("ul"); ul.className = "trip-list";
+    for (const t of trips) {
+      const li = document.createElement("li");
+      const left = document.createElement("div"); left.className = "t-left";
+      const main = document.createElement("span"); main.className = "t-main";
+      main.textContent = shortDate(t.date) + (t.by ? ` · ${t.by}` : "");
+      const sub = document.createElement("span"); sub.className = "t-sub";
+      const det = tripDetails(t);
+      const units = det.reduce((s, d) => s + (Number(d.qty) || 0), 0);
+      sub.textContent = det.length ? `${units} item${units === 1 ? "" : "s"} · ${det.map((d) => d.name).join(", ")}` : "No items listed";
+      left.append(main, sub);
+      const right = document.createElement("div"); right.className = "t-right";
+      const sp = document.createElement("span"); sp.className = "t-spent";
+      sp.textContent = money(tripAmount(t)) + (t.spent === null || t.spent === undefined ? " (est.)" : "");
+      right.appendChild(sp);
+      const chev = document.createElement("span"); chev.className = "t-chev"; chev.textContent = "›";
+      const rwrap = document.createElement("div"); rwrap.style.display = "flex"; rwrap.style.alignItems = "center";
+      rwrap.append(right, chev);
+      li.append(left, rwrap);
+      li.addEventListener("click", () => openTrip(t));
+      ul.appendChild(li);
+    }
+    card.append(head, bar, ul);
+    wrap.appendChild(card);
+  }
+}
+function openTrip(t) {
+  const [y, m, d] = String(t.date).split("-").map(Number);
+  $("#tripTitle").textContent = y ? new Date(y, m - 1, d).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) : t.date;
+  $("#tripSub").textContent = t.by ? `Logged by ${t.by}` : "";
+  $("#tripEst").textContent = money(t.estimated);
+  const hasSpent = !(t.spent === null || t.spent === undefined);
+  $("#tripSpent").textContent = hasSpent ? money(t.spent) : "–";
+  const diffEl = $("#tripDiff");
+  if (hasSpent) {
+    const diff = round2(t.spent - t.estimated);
+    diffEl.textContent = (diff > 0 ? "+" : "") + money(diff);
+    diffEl.className = diff > 0 ? "pos" : diff < 0 ? "negd" : "";
+  } else { diffEl.textContent = "–"; diffEl.className = ""; }
+
+  const box = $("#tripItems"); box.innerHTML = "";
+  const det = tripDetails(t);
+  if (!det.length) {
+    const p = document.createElement("p"); p.className = "empty"; p.textContent = "No items were listed for this trip.";
+    box.appendChild(p);
+  } else {
+    const ul = document.createElement("ul"); ul.className = "d-list";
+    const groups = groupByCat(det);
+    const showHeads = groups.length > 1 || groups[0][0] !== "Other";
+    for (const [cat, rows] of groups) {
+      if (showHeads) ul.appendChild(catHeader(cat));
+      for (const r of rows) {
+        const li = document.createElement("li");
+        const q = document.createElement("span"); q.className = "d-qty"; q.textContent = `${r.qty}×`;
+        const n = document.createElement("span"); n.textContent = r.name + (r.price !== null && r.price !== undefined ? ` · ${money(r.price)}` : "");
+        const tot = document.createElement("span"); tot.className = "d-tot";
+        tot.textContent = r.price !== null && r.price !== undefined ? money(r.price * r.qty) : "";
+        li.append(q, n, tot);
+        ul.appendChild(li);
+      }
+    }
+    box.appendChild(ul);
+  }
+  $("#tripSheet").classList.remove("hidden");
+}
+$("#closeTrip").addEventListener("click", () => $("#tripSheet").classList.add("hidden"));
+$("#tripSheet").addEventListener("click", (e) => { if (e.target.id === "tripSheet") $("#tripSheet").classList.add("hidden"); });
 
 /* ---------- settings ---------- */
 $("#settingsBtn").addEventListener("click", () => {
@@ -496,7 +643,8 @@ document.querySelectorAll(".tabbtn").forEach((b) => b.addEventListener("click", 
   const tab = b.dataset.tab;
   $("#tab-list").classList.toggle("hidden", tab !== "list");
   $("#tab-items").classList.toggle("hidden", tab !== "items");
-  $("#title").textContent = tab === "list" ? "Shopping List" : "Items";
+  $("#tab-history").classList.toggle("hidden", tab !== "history");
+  $("#title").textContent = tab === "list" ? "Shopping List" : tab === "items" ? "Items" : "History";
   window.scrollTo(0, 0);
 }));
 $("#refreshBtn").addEventListener("click", () => refresh(false));
@@ -506,6 +654,7 @@ function renderAll() {
   renderList();
   renderBudget();
   renderItems();
+  renderHistory();
 }
 
 /* ---------- start ---------- */

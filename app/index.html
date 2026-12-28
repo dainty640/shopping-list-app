@@ -118,9 +118,21 @@
     </div>
   </section>
 
+  <!-- HISTORY TAB -->
+  <section id="tab-history" class="tab hidden">
+    <div class="card summary">
+      <div><span class="muted small">This month</span><b id="hMonth">–</b></div>
+      <div><span class="muted small">Weekly average</span><b id="hAvg">–</b></div>
+      <div><span class="muted small">Trips</span><b id="hTrips">–</b></div>
+    </div>
+    <div id="weeks"></div>
+    <p class="empty hidden" id="historyEmpty">No shopping trips saved yet. They appear here after you tap “Save to log”.</p>
+  </section>
+
   <nav class="tabbar">
     <button class="tabbtn active" data-tab="list" type="button"><span class="ti">🛒</span>List</button>
     <button class="tabbtn" data-tab="items" type="button"><span class="ti">📦</span>Items</button>
+    <button class="tabbtn" data-tab="history" type="button"><span class="ti">🧾</span>History</button>
   </nav>
 </main>
 
@@ -130,6 +142,10 @@
     <h2 id="itemSheetTitle">New item</h2>
     <label>Name
       <input id="fName" type="text" maxlength="80" required>
+    </label>
+    <label>Category
+      <input id="fCat" type="text" maxlength="40" list="catList" placeholder="e.g. Meat & fish">
+      <datalist id="catList"></datalist>
     </label>
     <div class="two">
       <label>Price (€)
@@ -173,6 +189,24 @@
       <button class="btn primary" type="submit">Save</button>
     </div>
   </form>
+</div>
+
+<!-- Trip detail sheet -->
+<div class="overlay hidden" id="tripSheet">
+  <div class="sheet">
+    <h2 id="tripTitle">Shopping trip</h2>
+    <p class="muted small" id="tripSub"></p>
+    <div class="trip-stats">
+      <div><span class="muted small">Estimated</span><b id="tripEst"></b></div>
+      <div><span class="muted small">Spent</span><b id="tripSpent"></b></div>
+      <div><span class="muted small">Difference</span><b id="tripDiff"></b></div>
+    </div>
+    <div id="tripItems"></div>
+    <div class="sheet-actions">
+      <span class="spacer"></span>
+      <button class="btn" id="closeTrip" type="button">Close</button>
+    </div>
+  </div>
 </div>
 
 <div class="toast hidden" id="toast" role="status"></div>

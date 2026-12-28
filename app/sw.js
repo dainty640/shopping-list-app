@@ -1,5 +1,5 @@
 // Caches the app itself so it opens instantly, even offline. Data always comes live from the Google Sheet.
-const CACHE = "shopping-v1";
+const CACHE = "shopping-v2";
 const SHELL = ["./", "./index.html", "./style.css", "./app.js", "./manifest.webmanifest",
   "./icons/icon-192.png", "./icons/icon-512.png", "./icons/maskable-512.png"];
 

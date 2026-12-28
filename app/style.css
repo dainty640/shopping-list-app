@@ -127,3 +127,38 @@ b.neg{color:var(--danger)}
 /* Toast */
 .toast{position:fixed; left:50%; transform:translateX(-50%); bottom:calc(env(safe-area-inset-bottom) + 86px); z-index:20;
   background:var(--text); color:var(--bg); padding:10px 16px; border-radius:12px; font-size:14px; max-width:90vw; text-align:center}
+
+/* Categories */
+.cat-head{list-style:none; font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.5px; color:var(--accent);
+  padding:14px 4px 4px; border-top:none!important; cursor:default!important; background:none!important}
+.cat-head:first-child{padding-top:2px}
+.cat-head .cnt{color:var(--muted); font-weight:500}
+.s-cat{display:block; font-size:12px; color:var(--muted); font-weight:400}
+
+/* History */
+.summary{display:grid; grid-template-columns:repeat(3,1fr); gap:8px}
+.summary div{display:flex; flex-direction:column; gap:2px}
+.summary b{font-size:17px}
+#weeks{display:flex; flex-direction:column; gap:12px}
+.week-head{display:flex; justify-content:space-between; align-items:baseline; gap:8px}
+.week-head b{font-size:15px}
+.week-bar{height:6px; background:var(--accent-soft); border-radius:4px; overflow:hidden}
+.week-bar div{height:100%; background:var(--accent)}
+.week-bar.over div{background:var(--danger)}
+.trip-list{list-style:none; margin:0; padding:0; display:flex; flex-direction:column}
+.trip-list li{display:flex; justify-content:space-between; align-items:center; gap:10px; padding:12px 4px; border-top:1px solid var(--border); cursor:pointer}
+.trip-list li:active{background:var(--accent-soft)}
+.t-left{display:flex; flex-direction:column; min-width:0}
+.t-main{font-weight:600}
+.t-sub{font-size:13px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:52vw}
+.t-right{display:flex; flex-direction:column; align-items:flex-end}
+.t-spent{font-weight:700}
+.t-chev{color:var(--muted); margin-left:4px}
+.trip-stats{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; background:var(--bg); border-radius:12px; padding:12px; margin:10px 0 6px}
+.trip-stats div{display:flex; flex-direction:column; gap:2px}
+.pos{color:var(--danger)} .negd{color:var(--accent)}
+.d-list{list-style:none; margin:0; padding:0}
+.d-list li{display:grid; grid-template-columns:auto 1fr auto; gap:10px; padding:9px 0; border-top:1px solid var(--border); align-items:baseline}
+.d-list li.cat-head{display:block}
+.d-qty{font-weight:700; color:var(--muted)}
+.d-tot{font-weight:600}
